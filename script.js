@@ -255,3 +255,36 @@ createChart(
     "line",
     "Titles by Release Year"
 );
+async function getRecommendations() {
+    const title = document.getElementById("recommendInput").value.trim();
+    const results = document.getElementById("recommendResults");
+
+    if (!title) {
+        results.innerHTML = "Please enter a movie or TV show name.";
+        return;
+    }
+
+    results.innerHTML = "Finding recommendations...";
+
+    try {
+        const response = await fetch(
+            `/api/recommend?title=${encodeURIComponent(title)}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            results.innerHTML = data.error || "No recommendations found.";
+            return;
+        }
+
+        results.innerHTML = data.map(movie => `
+            <div class="recommendation-card">
+                <h3>${movie.title || movie.Title}</h3>
+            </div>
+        `).join("");
+
+    } catch (error) {
+        results.innerHTML = "Something went wrong. Please try again.";
+    }
+}
