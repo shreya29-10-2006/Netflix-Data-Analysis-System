@@ -9,6 +9,7 @@ app = Flask(__name__)
 # Project paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+# Dataset location
 if os.path.exists(os.path.join(BASE_DIR, "netflix_titles.csv")):
     DATASET_PATH = os.path.join(BASE_DIR, "netflix_titles.csv")
     FRONTEND_DIR = BASE_DIR
@@ -33,6 +34,7 @@ def home():
     return send_from_directory(FRONTEND_DIR, "index.html")
 
 
+# Frontend files
 @app.route("/<path:filename>")
 def frontend_files(filename):
     return send_from_directory(FRONTEND_DIR, filename)
@@ -129,29 +131,6 @@ def search_titles():
     return jsonify(
         results[columns].fillna("").to_dict(orient="records")
     )
-
-
-# ML Movie Recommendation API
-@app.route("/api/recommend")
-def recommend_titles():
-    title = request.args.get("title", "").strip()
-
-    if not title:
-        return jsonify({
-            "error": "Please enter a movie or TV show name"
-        }), 400
-
-    recommendations = recommender.recommend(title)
-
-    if not recommendations:
-        return jsonify({
-            "error": "Title not found. Please try another title."
-        }), 404
-
-    return jsonify(recommendations)
-
-
-# Run Flask application
 
 
 # ML Movie Recommendation API
