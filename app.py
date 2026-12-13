@@ -3,13 +3,13 @@ from flask import Flask, jsonify, send_from_directory, request
 import pandas as pd
 import os
 
-app = Flask(__name__)
+from recommender import NetflixRecommender
 
+app = Flask(__name__)
 
 # Project paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Check whether files are in the same folder
 if os.path.exists(os.path.join(BASE_DIR, "netflix_titles.csv")):
     DATASET_PATH = os.path.join(BASE_DIR, "netflix_titles.csv")
     FRONTEND_DIR = BASE_DIR
@@ -23,13 +23,10 @@ else:
 
 # Load Netflix dataset
 df = pd.read_csv(DATASET_PATH)
-from recommender import NetflixRecommender
 
+# Create ML recommendation model
 recommender = NetflixRecommender(df)
-from recommender import NetflixRecommender
 
-# Create the recommendation model
-recommender = NetflixRecommender(df)
 
 # Main dashboard
 @app.route("/")
@@ -106,7 +103,6 @@ def year_data():
 # Search Movies and TV Shows
 @app.route("/api/search")
 def search_titles():
-
     query = request.args.get("q", "").strip()
 
     if not query:
@@ -136,30 +132,9 @@ def search_titles():
     )
 
 
-if __name__ == "__main__":
-    # Movie Recommendation API
-@app.route("/api/recommend")
-def recommend_titles():
-
-    title = request.args.get("title", "").strip()
-
-    if not title:
-        return jsonify({"error": "Please enter a title"}), 400
-
-    recommendations = recommender.recommend(title)
-
-    if not recommendations:
-        return jsonify({
-            "error": "Title not found. Try the exact Netflix title."
-        }), 404
-
-    return jsonify(recommendations)
-    
 # ML Movie Recommendation API
-
 @app.route("/api/recommend")
 def recommend_titles():
-
     title = request.args.get("title", "").strip()
 
     if not title:
@@ -176,4 +151,7 @@ def recommend_titles():
 
     return jsonify(recommendations)
 
+
+# Run Flask application
+if __name__ == "__main__":
     app.run(debug=True)
