@@ -6,6 +6,8 @@
 async function loadNetflixData() {
     try {
         const response = await fetch("/api/summary");
+        if (!response.ok) throw new Error("Summary loading failed");
+
         const data = await response.json();
 
         document.getElementById("totalTitles").textContent =
@@ -30,68 +32,42 @@ async function loadNetflixData() {
 // 2. CREATE CHARTS
 // ==========================================
 
-async function createChart(
-    url,
-    canvasId,
-    chartType,
-    label,
-    horizontal = false
-) {
+async function createChart(url, canvasId, chartType, label, horizontal = false) {
     try {
         const response = await fetch(url);
-
-        if (!response.ok) {
-            throw new Error("Could not load chart data");
-        }
+        if (!response.ok) throw new Error("Chart loading failed");
 
         const data = await response.json();
 
         new Chart(document.getElementById(canvasId), {
             type: chartType,
-
             data: {
                 labels: data.labels,
-
                 datasets: [{
                     label: label,
                     data: data.values,
-
                     backgroundColor: [
-                        "#e50914",
-                        "#f5c518",
-                        "#2196f3",
-                        "#4caf50",
-                        "#9c27b0",
-                        "#ff9800",
-                        "#00bcd4",
-                        "#795548",
-                        "#607d8b",
-                        "#e91e63"
+                        "#e50914", "#f5c518", "#2196f3",
+                        "#4caf50", "#9c27b0", "#ff9800",
+                        "#00bcd4", "#795548", "#607d8b", "#e91e63"
                     ],
-
                     borderWidth: 1
                 }]
             },
-
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 indexAxis: horizontal ? "y" : "x",
-
                 plugins: {
                     legend: {
-                        labels: {
-                            color: "#ffffff"
-                        }
+                        labels: { color: "#ffffff" }
                     }
                 },
-
                 scales: chartType === "pie" ? {} : {
                     x: {
                         ticks: { color: "#dddddd" },
                         grid: { color: "#444444" }
                     },
-
                     y: {
                         ticks: { color: "#dddddd" },
                         grid: { color: "#444444" }
@@ -111,39 +87,31 @@ async function createChart(
 // ==========================================
 
 async function searchNetflix() {
-    const query =
-        document.getElementById("searchInput").value.trim();
-
-    const resultsContainer =
-        document.getElementById("searchResults");
+    const query = document.getElementById("searchInput").value.trim();
+    const results = document.getElementById("searchResults");
 
     if (!query) {
-        resultsContainer.textContent =
-            "Please enter a movie or TV show name.";
+        results.textContent = "Please enter a movie or TV show name.";
         return;
     }
 
-    resultsContainer.textContent = "Searching...";
+    results.textContent = "Searching...";
 
     try {
         const response = await fetch(
             "/api/search?q=" + encodeURIComponent(query)
         );
 
-        if (!response.ok) {
-            throw new Error("Search request failed");
-        }
+        const data = await response.json();
 
-        const results = await response.json();
-
-        if (results.length === 0) {
-            resultsContainer.textContent = "No titles found.";
+        if (!response.ok || data.length === 0) {
+            results.textContent = "No titles found.";
             return;
         }
 
-        resultsContainer.innerHTML = "";
+        results.innerHTML = "";
 
-        results.forEach(movie => {
+        data.forEach(movie => {
             const card = document.createElement("div");
             card.className = "result-card";
 
@@ -155,21 +123,18 @@ async function searchNetflix() {
                 `${movie.type} | ${movie.release_year} | Rating: ${movie.rating || "Not available"}`;
 
             const genre = document.createElement("p");
-            genre.textContent =
-                "Genre: " + (movie.listed_in || "Not available");
+            genre.textContent = "Genre: " + (movie.listed_in || "Not available");
 
             const description = document.createElement("p");
-            description.textContent =
-                movie.description || "Description not available.";
+            description.textContent = movie.description || "Description not available.";
 
             card.append(title, details, genre, description);
-            resultsContainer.appendChild(card);
+            results.appendChild(card);
         });
 
     } catch (error) {
         console.error("Search error:", error);
-        resultsContainer.textContent =
-            "Something went wrong. Please try again.";
+        results.textContent = "Something went wrong. Please try again.";
     }
 }
 
@@ -179,11 +144,8 @@ async function searchNetflix() {
 // ==========================================
 
 async function getRecommendations() {
-    const title =
-        document.getElementById("recommendInput").value.trim();
-
-    const results =
-        document.getElementById("recommendResults");
+    const title = document.getElementById("recommendInput").value.trim();
+    const results = document.getElementById("recommendResults");
 
     if (!title) {
         results.textContent = "Please enter a movie or TV show name.";
@@ -199,14 +161,8 @@ async function getRecommendations() {
 
         const data = await response.json();
 
-        if (!response.ok) {
-            results.textContent =
-                data.error || "No recommendations found.";
-            return;
-        }
-
-        if (!Array.isArray(data) || data.length === 0) {
-            results.textContent = "No recommendations found.";
+        if (!response.ok || !Array.isArray(data) || data.length === 0) {
+            results.textContent = data.error || "No recommendations found.";
             return;
         }
 
@@ -220,12 +176,11 @@ async function getRecommendations() {
             heading.textContent = movie.title || movie.Title || "Untitled";
 
             const similarity = Number(movie.similarity);
-            const percentage = Number.isFinite(similarity)
-                ? (similarity * 100).toFixed(1) + "%"
-                : "Not available";
-
             const score = document.createElement("p");
-            score.textContent = "Similarity: " + percentage;
+
+            score.textContent = Number.isFinite(similarity)
+                ? `Similarity: ${(similarity * 100).toFixed(1)}%`
+                : "Similarity: Not available";
 
             card.append(heading, score);
             results.appendChild(card);
@@ -233,8 +188,7 @@ async function getRecommendations() {
 
     } catch (error) {
         console.error("Recommendation error:", error);
-        results.textContent =
-            "Something went wrong. Please try again.";
+        results.textContent = "Something went wrong. Please try again.";
     }
 }
 
@@ -244,18 +198,15 @@ async function getRecommendations() {
 // ==========================================
 
 async function getGenreRecommendations() {
-    const genre =
-        document.getElementById("genreSelect").value;
-
-    const resultsDiv =
-        document.getElementById("genreResults");
+    const genre = document.getElementById("genreSelect").value;
+    const results = document.getElementById("genreResults");
 
     if (!genre) {
-        resultsDiv.textContent = "Please select a genre.";
+        results.textContent = "Please select a genre.";
         return;
     }
 
-    resultsDiv.textContent = "Loading titles...";
+    results.textContent = "Loading titles...";
 
     try {
         const response = await fetch(
@@ -264,18 +215,12 @@ async function getGenreRecommendations() {
 
         const data = await response.json();
 
-        if (!response.ok) {
-            resultsDiv.textContent =
-                data.error || "No titles found.";
+        if (!response.ok || !Array.isArray(data) || data.length === 0) {
+            results.textContent = data.error || "No titles found.";
             return;
         }
 
-        if (!Array.isArray(data) || data.length === 0) {
-            resultsDiv.textContent = "No titles found.";
-            return;
-        }
-
-        resultsDiv.innerHTML = "";
+        results.innerHTML = "";
 
         data.forEach(movie => {
             const card = document.createElement("div");
@@ -292,17 +237,15 @@ async function getGenreRecommendations() {
             genres.textContent = "Genre: " + movie.listed_in;
 
             const description = document.createElement("p");
-            description.textContent =
-                movie.description || "Description not available.";
+            description.textContent = movie.description || "Description not available.";
 
             card.append(title, details, genres, description);
-            resultsDiv.appendChild(card);
+            results.appendChild(card);
         });
 
     } catch (error) {
         console.error("Genre error:", error);
-        resultsDiv.textContent =
-            "Something went wrong. Please try again.";
+        results.textContent = "Something went wrong. Please try again.";
     }
 }
 
@@ -312,28 +255,19 @@ async function getGenreRecommendations() {
 // ==========================================
 
 async function applyFilters() {
-    const type =
-        document.getElementById("filterType").value;
+    const type = document.getElementById("filterType").value;
+    const year = document.getElementById("filterYear").value.trim();
+    const rating = document.getElementById("filterRating").value;
+    const genre = document.getElementById("filterGenre").value.trim();
 
-    const year =
-        document.getElementById("filterYear").value.trim();
-
-    const rating =
-        document.getElementById("filterRating").value;
-
-    const genre =
-        document.getElementById("filterGenre").value.trim();
-
-    const resultsDiv =
-        document.getElementById("filterResults");
+    const results = document.getElementById("filterResults");
 
     if (year && !/^\d{4}$/.test(year)) {
-        resultsDiv.textContent =
-            "Please enter a valid four-digit release year.";
+        results.textContent = "Please enter a valid four-digit year.";
         return;
     }
 
-    resultsDiv.textContent = "Applying filters...";
+    results.textContent = "Applying filters...";
 
     const params = new URLSearchParams();
 
@@ -350,24 +284,20 @@ async function applyFilters() {
         const data = await response.json();
 
         if (!response.ok) {
-            resultsDiv.textContent =
-                data.error || "Unable to apply filters.";
+            results.textContent = data.error || "Unable to apply filters.";
             return;
         }
 
         if (!Array.isArray(data) || data.length === 0) {
-            resultsDiv.textContent =
-                "No titles found. Try different filters.";
+            results.textContent = "No matching titles found.";
             return;
         }
 
-        resultsDiv.innerHTML = "";
+        results.innerHTML = "";
 
         const count = document.createElement("h3");
-        count.textContent =
-            `Found ${data.length} titles (maximum 50 displayed)`;
-
-        resultsDiv.appendChild(count);
+        count.textContent = `Found ${data.length} titles (maximum 50 displayed)`;
+        results.appendChild(count);
 
         data.forEach(movie => {
             const card = document.createElement("div");
@@ -381,21 +311,18 @@ async function applyFilters() {
                 `${movie.type} | ${movie.release_year} | Rating: ${movie.rating || "Not available"}`;
 
             const genres = document.createElement("p");
-            genres.textContent =
-                "Genre: " + (movie.listed_in || "Not available");
+            genres.textContent = "Genre: " + (movie.listed_in || "Not available");
 
             const description = document.createElement("p");
-            description.textContent =
-                movie.description || "Description not available.";
+            description.textContent = movie.description || "Description not available.";
 
             card.append(title, details, genres, description);
-            resultsDiv.appendChild(card);
+            results.appendChild(card);
         });
 
     } catch (error) {
         console.error("Filter error:", error);
-        resultsDiv.textContent =
-            "Something went wrong. Please try again.";
+        results.textContent = "Something went wrong. Please try again.";
     }
 }
 
@@ -405,12 +332,15 @@ async function applyFilters() {
 // ==========================================
 
 function clearFilters() {
-    document.getElementById("filterType").value = "";
+    document.getElementById("filterType").selectedIndex = 0;
     document.getElementById("filterYear").value = "";
-    document.getElementById("filterRating").value = "";
+    document.getElementById("filterRating").selectedIndex = 0;
     document.getElementById("filterGenre").value = "";
 
-    document.getElementById("filterResults").innerHTML = "";
+    const results = document.getElementById("filterResults");
+    results.innerHTML = "";
+
+    console.log("Filters cleared successfully!");
 }
 
 
@@ -434,32 +364,7 @@ document.getElementById("searchInput").addEventListener(
 
 loadNetflixData();
 
-createChart(
-    "/api/type-data",
-    "typeChart",
-    "pie",
-    "Number of Titles"
-);
-
-createChart(
-    "/api/genre-data",
-    "genreChart",
-    "bar",
-    "Titles by Genre",
-    true
-);
-
-createChart(
-    "/api/country-data",
-    "countryChart",
-    "bar",
-    "Titles by Country",
-    true
-);
-
-createChart(
-    "/api/year-data",
-    "yearChart",
-    "line",
-    "Titles by Release Year"
-);
+createChart("/api/type-data", "typeChart", "pie", "Number of Titles");
+createChart("/api/genre-data", "genreChart", "bar", "Titles by Genre", true);
+createChart("/api/country-data", "countryChart", "bar", "Titles by Country", true);
+createChart("/api/year-data", "yearChart", "line", "Titles by Release Year");
