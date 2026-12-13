@@ -5,9 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Netflix Data Analysis System</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -20,6 +18,7 @@
 
     <main class="container">
 
+        <!-- Welcome Section -->
         <section class="welcome">
             <h2>Netflix Content Overview</h2>
             <p>Explore movies, TV shows and content insights.</p>
@@ -69,65 +68,30 @@
 
         </section>
 
-       
-        
-<!-- Movie Recommendation Section -->
-<section class="recommendation-section">
+        <!-- Movie Recommendation Section -->
+        <section class="recommendation-section">
 
-    <h2>Movie Recommendations</h2>
-    <p>Discover movies and shows similar to your favourites.</p>
+            <h2>Movie Recommendations</h2>
 
-    <div class="search-box">
-        <input
-            type="text"
-            id="recommendInput"
-            placeholder="Enter a movie or TV show name..."
-        >
+            <p>Discover movies and shows similar to your favourites.</p>
 
-        <button onclick="getRecommendations()">Recommend</button>
-    </div>
+            <div class="search-box">
 
-    <div id="recommendResults" class="search-results"></div>
+                <input
+                    type="text"
+                    id="recommendInput"
+                    placeholder="Enter a movie or TV show name..."
+                >
 
-</section>
+                <button onclick="getRecommendations()">Recommend</button>
 
-        
-<!-- Movie Recommendation Section -->
-<section class="recommendation-section">
+            </div>
 
-    <h2>Movie Recommendations</h2>
-    <p>Find movies and TV shows similar to your favourites.</p>
+            <div id="recommendResults" class="search-results"></div>
 
-    <div class="search-box">
-        <input
-            type="text"
-            id="recommendInput"
-            placeholder="Enter a movie or TV show name..."
-        >
+        </section>
 
-        <button onclick="getRecommendations()">Recommend</button>
-    </div>
-
-    <div id="recommendResults" class="search-results"></div>
-
-</section>
- <!-- Charts Section -->
-        
-<section class="recommendation-section">
-    <h2>Movie Recommendations</h2>
-    <p>Find shows similar to your favourites.</p>
-
-    <input
-        type="text"
-        id="recommendInput"
-        placeholder="Enter a movie or TV show name..."
-    >
-
-    <button onclick="getRecommendations()">Recommend</button>
-
-    <div id="recommendResults"></div>
-</section>
-
+        <!-- Charts Section -->
         <section class="charts-section">
 
             <h2>Netflix Data Visualizations</h2>
@@ -170,7 +134,7 @@
 
                 It uses Python, Flask, Pandas, HTML, CSS,
                 JavaScript and Chart.js to display interactive
-                data visualizations and search results.
+                data visualizations, search results and movie recommendations.
             </p>
 
         </section>
