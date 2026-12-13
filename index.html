@@ -51,6 +51,7 @@
 
         <!-- Search Section -->
         <section class="search-section">
+
             <h2>Search Netflix Titles</h2>
 
             <div class="search-box">
@@ -59,35 +60,44 @@
                     id="searchInput"
                     placeholder="Enter movie or TV show name..."
                 >
+
                 <button onclick="searchNetflix()">Search</button>
             </div>
 
             <div id="searchResults" class="search-results"></div>
+
         </section>
 
         <!-- ML Recommendation Section -->
         <section class="recommendation-section">
+
             <h2>Movie Recommendations</h2>
             <p>Discover movies and shows similar to your favourites.</p>
 
             <div class="search-box">
+
                 <input
                     type="text"
                     id="recommendInput"
                     placeholder="Enter a movie or TV show name..."
                 >
+
                 <button onclick="getRecommendations()">Recommend</button>
+
             </div>
 
             <div id="recommendResults" class="search-results"></div>
+
         </section>
 
         <!-- Genre-Based Recommendations -->
         <section class="genre-section">
+
             <h2>Explore by Genre</h2>
             <p>Select a genre to discover Netflix movies and shows.</p>
 
             <div class="search-box">
+
                 <select id="genreSelect">
                     <option value="">Select Genre</option>
                     <option value="Action">Action</option>
@@ -105,9 +115,11 @@
                 <button onclick="getGenreRecommendations()">
                     Find Titles
                 </button>
+
             </div>
 
             <div id="genreResults" class="search-results"></div>
+
         </section>
 
         <!-- Advanced Filters -->
@@ -191,22 +203,31 @@
                     <canvas id="yearChart"></canvas>
                 </div>
 
+                <div class="chart-card">
+                    <h3>Netflix Content by Rating</h3>
+                    <canvas id="ratingChart"></canvas>
+                </div>
+
             </div>
+
         </section>
 
         <!-- About Project -->
         <section class="content">
+
             <h2>About This Project</h2>
 
             <p>
                 This Netflix Data Analysis System analyzes Netflix
                 content data to discover trends in movies, TV shows,
-                genres, countries and release years.
+                genres, countries, ratings and release years.
 
                 It uses Python, Flask, Pandas, HTML, CSS,
-                JavaScript and Chart.js to display interactive
-                data visualizations, search results and movie recommendations.
+                JavaScript, Machine Learning and Chart.js to display
+                interactive data visualizations, search results,
+                advanced filters and movie recommendations.
             </p>
+
         </section>
 
     </main>
@@ -216,7 +237,7 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="script.js?v=4"></script>
+    <script src="script.js?v=5"></script>
 
 </body>
 </html>
