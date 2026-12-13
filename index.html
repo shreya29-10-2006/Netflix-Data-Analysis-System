@@ -122,6 +122,44 @@
 
         </section>
 
+        <!-- Machine Learning Content Prediction -->
+        <section class="prediction-section">
+
+            <h2>Netflix Content Prediction</h2>
+
+            <p>
+                Use Machine Learning to predict whether content
+                is a Movie or TV Show.
+            </p>
+
+            <div class="search-box">
+
+                <input
+                    type="number"
+                    id="predictionYear"
+                    placeholder="Enter Release Year"
+                    min="1900"
+                    max="2100"
+                >
+
+                <select id="predictionRating">
+                    <option value="">Select Rating</option>
+                </select>
+
+                <select id="predictionGenre">
+                    <option value="">Select Genre</option>
+                </select>
+
+                <button onclick="predictContent()">
+                    Predict Content
+                </button>
+
+            </div>
+
+            <div id="predictionResults" class="search-results"></div>
+
+        </section>
+
         <!-- Advanced Filters -->
         <section class="filter-section">
 
@@ -242,7 +280,7 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="script.js?v=6"></script>
+    <script src="script.js?v=7"></script>
 
 </body>
 </html>
