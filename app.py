@@ -297,7 +297,30 @@ def rating_data():
 
 
 # ==========================================
-# 14. RUN FLASK APPLICATION
+# 14. TOP 10 DIRECTORS ANALYSIS
+# ==========================================
+
+@app.route("/api/director-data")
+def director_data():
+
+    directors = (
+        df["director"]
+        .dropna()
+        .str.split(",")
+        .explode()
+        .str.strip()
+    )
+
+    counts = directors[directors != ""].value_counts().head(10)
+
+    return jsonify({
+        "labels": counts.index.tolist(),
+        "values": counts.values.tolist()
+    })
+
+
+# ==========================================
+# 15. RUN FLASK APPLICATION
 # ==========================================
 
 if __name__ == "__main__":
