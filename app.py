@@ -2,7 +2,6 @@
 from flask import Flask, jsonify, send_from_directory, request
 import pandas as pd
 import os
-
 from recommender import NetflixRecommender
 
 app = Flask(__name__)
