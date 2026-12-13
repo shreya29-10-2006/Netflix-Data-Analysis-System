@@ -5,9 +5,9 @@ import os
 
 from recommender import NetflixRecommender
 from content_predictor import NetflixContentPredictor
+from tmdb import get_poster
 
 app = Flask(__name__)
-
 
 # ==========================================
 # 1. PROJECT PATHS
@@ -26,7 +26,6 @@ else:
         os.path.join(BASE_DIR, "..", "frontend")
     )
 
-
 # ==========================================
 # 2. LOAD DATASET AND ML MODELS
 # ==========================================
@@ -34,12 +33,10 @@ else:
 df = pd.read_csv(DATASET_PATH)
 
 recommender = NetflixRecommender(df)
-
 predictor = NetflixContentPredictor(df)
 
-
 # ==========================================
-# 3. HOME PAGE
+# 3. FRONTEND ROUTES
 # ==========================================
 
 @app.route("/")
@@ -47,22 +44,16 @@ def home():
     return send_from_directory(FRONTEND_DIR, "index.html")
 
 
-# ==========================================
-# 4. FRONTEND FILES
-# ==========================================
-
 @app.route("/<path:filename>")
 def frontend_files(filename):
     return send_from_directory(FRONTEND_DIR, filename)
 
-
 # ==========================================
-# 5. DASHBOARD SUMMARY
+# 4. DASHBOARD SUMMARY
 # ==========================================
 
 @app.route("/api/summary")
 def summary():
-
     return jsonify({
         "total_titles": int(len(df)),
         "total_movies": int((df["type"] == "Movie").sum()),
@@ -70,14 +61,12 @@ def summary():
         "total_countries": int(df["country"].nunique())
     })
 
-
 # ==========================================
-# 6. MOVIES VS TV SHOWS
+# 5. MOVIE AND TV SHOW DATA
 # ==========================================
 
 @app.route("/api/type-data")
 def type_data():
-
     counts = df["type"].value_counts()
 
     return jsonify({
@@ -86,12 +75,7 @@ def type_data():
     })
 
 
-# ==========================================
-# 7. TOP GENRES AND COUNTRIES
-# ==========================================
-
 def get_top_values(column, limit=10):
-
     values = (
         df[column]
         .dropna()
@@ -118,13 +102,8 @@ def country_data():
     return jsonify(get_top_values("country"))
 
 
-# ==========================================
-# 8. TITLES BY RELEASE YEAR
-# ==========================================
-
 @app.route("/api/year-data")
 def year_data():
-
     years = df["release_year"].dropna().value_counts().sort_index()
 
     return jsonify({
@@ -132,14 +111,12 @@ def year_data():
         "values": years.values.tolist()
     })
 
-
 # ==========================================
-# 9. SEARCH NETFLIX TITLES
+# 6. SEARCH NETFLIX TITLES
 # ==========================================
 
 @app.route("/api/search")
 def search_titles():
-
     query = request.args.get("q", "").strip()
 
     if not query:
@@ -168,14 +145,12 @@ def search_titles():
         results[columns].fillna("").to_dict(orient="records")
     )
 
-
 # ==========================================
-# 10. ML-BASED RECOMMENDATIONS
+# 7. ML-BASED RECOMMENDATIONS
 # ==========================================
 
 @app.route("/api/recommend")
 def recommend_titles():
-
     title = request.args.get("title", "").strip()
 
     if not title:
@@ -192,14 +167,12 @@ def recommend_titles():
 
     return jsonify(recommendations)
 
-
 # ==========================================
-# 11. GENRE-BASED RECOMMENDATIONS
+# 8. GENRE-BASED RECOMMENDATIONS
 # ==========================================
 
 @app.route("/api/genre-recommend")
 def genre_recommend():
-
     genre = request.args.get("genre", "").strip()
 
     if not genre:
@@ -234,14 +207,12 @@ def genre_recommend():
         results[columns].fillna("").to_dict(orient="records")
     )
 
-
 # ==========================================
-# 12. ADVANCED FILTER API
+# 9. ADVANCED FILTERS
 # ==========================================
 
 @app.route("/api/filter")
 def filter_titles():
-
     content_type = request.args.get("type", "").strip()
     year = request.args.get("year", "").strip()
     rating = request.args.get("rating", "").strip()
@@ -292,14 +263,12 @@ def filter_titles():
         results[columns].fillna("").head(50).to_dict(orient="records")
     )
 
-
 # ==========================================
-# 13. MOVIE RATING ANALYSIS
+# 10. RATING ANALYSIS
 # ==========================================
 
 @app.route("/api/rating-data")
 def rating_data():
-
     ratings = df["rating"].dropna().value_counts().head(10)
 
     return jsonify({
@@ -307,14 +276,12 @@ def rating_data():
         "values": ratings.values.tolist()
     })
 
-
 # ==========================================
-# 14. TOP 10 DIRECTORS ANALYSIS
+# 11. DIRECTOR ANALYSIS
 # ==========================================
 
 @app.route("/api/director-data")
 def director_data():
-
     directors = (
         df["director"]
         .dropna()
@@ -330,14 +297,12 @@ def director_data():
         "values": counts.values.tolist()
     })
 
-
 # ==========================================
-# 15. CONTENT PREDICTION OPTIONS
+# 12. ML CONTENT PREDICTION OPTIONS
 # ==========================================
 
 @app.route("/api/prediction-options")
 def prediction_options():
-
     ratings = sorted(
         df["rating"].dropna().astype(str).unique().tolist()
     )
@@ -353,7 +318,9 @@ def prediction_options():
         .tolist()
     )
 
-    genres = sorted([genre for genre in genres if genre])
+    genres = sorted([
+        genre for genre in genres if genre
+    ])
 
     return jsonify({
         "ratings": ratings,
@@ -362,14 +329,12 @@ def prediction_options():
         "max_year": int(df["release_year"].max())
     })
 
-
 # ==========================================
-# 16. MACHINE LEARNING CONTENT PREDICTION
+# 13. ML CONTENT PREDICTION
 # ==========================================
 
 @app.route("/api/predict-content", methods=["POST"])
 def predict_content():
-
     data = request.get_json(silent=True) or {}
 
     try:
@@ -395,9 +360,34 @@ def predict_content():
             "error": "Please enter valid prediction details."
         }), 400
 
+# ==========================================
+# 14. TMDB MOVIE AND TV SHOW POSTERS
+# ==========================================
+
+@app.route("/api/poster")
+def movie_poster():
+    title = request.args.get("title", "").strip()
+    content_type = request.args.get("type", "Movie").strip()
+
+    if not title:
+        return jsonify({
+            "error": "Title is required"
+        }), 400
+
+    if content_type not in ["Movie", "TV Show"]:
+        return jsonify({
+            "error": "Invalid content type"
+        }), 400
+
+    poster = get_poster(title, content_type)
+
+    return jsonify({
+        "title": title,
+        "poster": poster
+    })
 
 # ==========================================
-# 17. RUN FLASK APPLICATION
+# 15. RUN APPLICATION
 # ==========================================
 
 if __name__ == "__main__":
