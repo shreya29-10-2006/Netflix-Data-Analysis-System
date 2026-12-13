@@ -6,10 +6,12 @@ from recommender import NetflixRecommender
 
 app = Flask(__name__)
 
-# Project paths
+# ==========================================
+# 1. PROJECT PATHS
+# ==========================================
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Dataset location
 if os.path.exists(os.path.join(BASE_DIR, "netflix_titles.csv")):
     DATASET_PATH = os.path.join(BASE_DIR, "netflix_titles.csv")
     FRONTEND_DIR = BASE_DIR
@@ -21,26 +23,38 @@ else:
         os.path.join(BASE_DIR, "..", "frontend")
     )
 
-# Load Netflix dataset
+
+# ==========================================
+# 2. LOAD DATASET AND ML MODEL
+# ==========================================
+
 df = pd.read_csv(DATASET_PATH)
 
-# Create ML recommendation model
 recommender = NetflixRecommender(df)
 
 
-# Main dashboard
+# ==========================================
+# 3. HOME PAGE
+# ==========================================
+
 @app.route("/")
 def home():
     return send_from_directory(FRONTEND_DIR, "index.html")
 
 
-# Frontend files
+# ==========================================
+# 4. FRONTEND FILES
+# ==========================================
+
 @app.route("/<path:filename>")
 def frontend_files(filename):
     return send_from_directory(FRONTEND_DIR, filename)
 
 
-# Dashboard summary
+# ==========================================
+# 5. DASHBOARD SUMMARY
+# ==========================================
+
 @app.route("/api/summary")
 def summary():
     return jsonify({
@@ -51,7 +65,10 @@ def summary():
     })
 
 
-# Movies vs TV Shows
+# ==========================================
+# 6. MOVIES VS TV SHOWS
+# ==========================================
+
 @app.route("/api/type-data")
 def type_data():
     counts = df["type"].value_counts()
@@ -62,7 +79,10 @@ def type_data():
     })
 
 
-# Top Genres and Countries
+# ==========================================
+# 7. TOP GENRES AND COUNTRIES
+# ==========================================
+
 def get_top_values(column, limit=10):
     values = (
         df[column]
@@ -90,7 +110,10 @@ def country_data():
     return jsonify(get_top_values("country"))
 
 
-# Titles by Release Year
+# ==========================================
+# 8. TITLES BY RELEASE YEAR
+# ==========================================
+
 @app.route("/api/year-data")
 def year_data():
     years = df["release_year"].dropna().value_counts().sort_index()
@@ -101,7 +124,10 @@ def year_data():
     })
 
 
-# Search Movies and TV Shows
+# ==========================================
+# 9. SEARCH MOVIES AND TV SHOWS
+# ==========================================
+
 @app.route("/api/search")
 def search_titles():
     query = request.args.get("q", "").strip()
@@ -133,7 +159,10 @@ def search_titles():
     )
 
 
-# ML Movie Recommendation API
+# ==========================================
+# 10. ML-BASED RECOMMENDATIONS
+# ==========================================
+
 @app.route("/api/recommend")
 def recommend_titles():
     title = request.args.get("title", "").strip()
@@ -153,11 +182,10 @@ def recommend_titles():
     return jsonify(recommendations)
 
 
-# Run Flask application
-if __name__ == "__main__":
-    app.run(debug=True)
-    
-# Genre-Based Recommendation API
+# ==========================================
+# 11. GENRE-BASED RECOMMENDATIONS
+# ==========================================
+
 @app.route("/api/genre-recommend")
 def genre_recommend():
     genre = request.args.get("genre", "").strip()
@@ -194,3 +222,72 @@ def genre_recommend():
         results[columns].fillna("").to_dict(orient="records")
     )
 
+
+# ==========================================
+# 12. ADVANCED FILTER API
+# ==========================================
+
+@app.route("/api/filter")
+def filter_titles():
+
+    content_type = request.args.get("type", "").strip()
+    year = request.args.get("year", "").strip()
+    rating = request.args.get("rating", "").strip()
+    genre = request.args.get("genre", "").strip()
+
+    results = df.copy()
+
+    # Filter by Movie or TV Show
+    if content_type:
+        results = results[
+            results["type"].str.lower() == content_type.lower()
+        ]
+
+    # Filter by Release Year
+    if year:
+        try:
+            results = results[
+                results["release_year"] == int(year)
+            ]
+        except ValueError:
+            return jsonify({
+                "error": "Invalid release year"
+            }), 400
+
+    # Filter by Rating
+    if rating:
+        results = results[
+            results["rating"].str.lower() == rating.lower()
+        ]
+
+    # Filter by Genre
+    if genre:
+        results = results[
+            results["listed_in"].str.contains(
+                genre,
+                case=False,
+                na=False,
+                regex=False
+            )
+        ]
+
+    columns = [
+        "title",
+        "type",
+        "release_year",
+        "rating",
+        "listed_in",
+        "description"
+    ]
+
+    return jsonify(
+        results[columns].fillna("").head(50).to_dict(orient="records")
+    )
+
+
+# ==========================================
+# 13. RUN FLASK APPLICATION
+# ==========================================
+
+if __name__ == "__main__":
+    app.run(debug=True)
