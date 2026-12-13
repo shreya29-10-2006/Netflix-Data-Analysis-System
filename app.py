@@ -152,5 +152,27 @@ def recommend_titles():
 
 
 # Run Flask application
+
+# ML Movie Recommendation API
+@app.route("/api/recommend")
+def recommend_titles():
+    title = request.args.get("title", "").strip()
+
+    if not title:
+        return jsonify({
+            "error": "Please enter a movie or TV show name"
+        }), 400
+
+    recommendations = recommender.recommend(title)
+
+    if not recommendations:
+        return jsonify({
+            "error": "Title not found. Please try another title."
+        }), 404
+
+    return jsonify(recommendations)
+
+
+# Run Flask application
 if __name__ == "__main__":
     app.run(debug=True)
