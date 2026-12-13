@@ -2,10 +2,12 @@
 from flask import Flask, jsonify, send_from_directory, request
 import pandas as pd
 import os
-from content_predictor import NetflixContentPredictor
+
 from recommender import NetflixRecommender
+from content_predictor import NetflixContentPredictor
 
 app = Flask(__name__)
+
 
 # ==========================================
 # 1. PROJECT PATHS
@@ -26,13 +28,14 @@ else:
 
 
 # ==========================================
-# 2. LOAD DATASET AND ML MODEL
+# 2. LOAD DATASET AND ML MODELS
 # ==========================================
 
 df = pd.read_csv(DATASET_PATH)
 
 recommender = NetflixRecommender(df)
-    predictor = NetflixContentPredictor(df)
+
+predictor = NetflixContentPredictor(df)
 
 
 # ==========================================
@@ -59,6 +62,7 @@ def frontend_files(filename):
 
 @app.route("/api/summary")
 def summary():
+
     return jsonify({
         "total_titles": int(len(df)),
         "total_movies": int((df["type"] == "Movie").sum()),
@@ -73,6 +77,7 @@ def summary():
 
 @app.route("/api/type-data")
 def type_data():
+
     counts = df["type"].value_counts()
 
     return jsonify({
@@ -86,6 +91,7 @@ def type_data():
 # ==========================================
 
 def get_top_values(column, limit=10):
+
     values = (
         df[column]
         .dropna()
@@ -118,6 +124,7 @@ def country_data():
 
 @app.route("/api/year-data")
 def year_data():
+
     years = df["release_year"].dropna().value_counts().sort_index()
 
     return jsonify({
@@ -132,6 +139,7 @@ def year_data():
 
 @app.route("/api/search")
 def search_titles():
+
     query = request.args.get("q", "").strip()
 
     if not query:
@@ -167,6 +175,7 @@ def search_titles():
 
 @app.route("/api/recommend")
 def recommend_titles():
+
     title = request.args.get("title", "").strip()
 
     if not title:
@@ -190,6 +199,7 @@ def recommend_titles():
 
 @app.route("/api/genre-recommend")
 def genre_recommend():
+
     genre = request.args.get("genre", "").strip()
 
     if not genre:
@@ -322,7 +332,7 @@ def director_data():
 
 
 # ==========================================
-# 15. CONTENT PREDICTION PREPARATION
+# 15. CONTENT PREDICTION OPTIONS
 # ==========================================
 
 @app.route("/api/prediction-options")
@@ -354,7 +364,40 @@ def prediction_options():
 
 
 # ==========================================
-# 16. RUN FLASK APPLICATION
+# 16. MACHINE LEARNING CONTENT PREDICTION
+# ==========================================
+
+@app.route("/api/predict-content", methods=["POST"])
+def predict_content():
+
+    data = request.get_json(silent=True) or {}
+
+    try:
+        release_year = int(data.get("release_year"))
+        rating = str(data.get("rating", "")).strip()
+        genre = str(data.get("genre", "")).strip()
+
+        if not rating or not genre:
+            return jsonify({
+                "error": "Please select rating and genre."
+            }), 400
+
+        result = predictor.predict(
+            release_year,
+            rating,
+            genre
+        )
+
+        return jsonify(result)
+
+    except (ValueError, TypeError):
+        return jsonify({
+            "error": "Please enter valid prediction details."
+        }), 400
+
+
+# ==========================================
+# 17. RUN FLASK APPLICATION
 # ==========================================
 
 if __name__ == "__main__":
