@@ -168,7 +168,8 @@ async function getRecommendations() {
         const data = await response.json();
 
         if (!response.ok) {
-            resultsDiv.innerHTML = `<p>${escapeHTML(data.error || "No recommendations found.")}</p>`;
+            resultsDiv.innerHTML =
+                `<p>${escapeHTML(data.error || "No recommendations found.")}</p>`;
             return;
         }
 
@@ -184,7 +185,7 @@ async function getRecommendations() {
                 <p><strong>Genre:</strong> ${escapeHTML(item.genre)}</p>
                 <p><strong>Rating:</strong> ${escapeHTML(item.rating)}</p>
                 <p><strong>Similarity:</strong>
-                    ${Number(item.similarity * 100).toFixed(1)}%
+                    ${(Number(item.similarity) * 100).toFixed(1)}%
                 </p>
             </div>
         `).join("");
@@ -220,7 +221,8 @@ async function getGenreRecommendations() {
         const data = await response.json();
 
         if (!response.ok) {
-            resultsDiv.innerHTML = `<p>${escapeHTML(data.error || "No titles found.")}</p>`;
+            resultsDiv.innerHTML =
+                `<p>${escapeHTML(data.error || "No titles found.")}</p>`;
             return;
         }
 
@@ -243,7 +245,151 @@ async function getGenreRecommendations() {
 
 
 // ==========================================
-// 6. ADVANCED FILTERS
+// 6. LOAD PREDICTION OPTIONS
+// ==========================================
+
+async function loadPredictionOptions() {
+
+    try {
+        const response = await fetch("/api/prediction-options");
+
+        if (!response.ok) {
+            throw new Error("Could not load prediction options.");
+        }
+
+        const data = await response.json();
+
+        const ratingSelect =
+            document.getElementById("predictionRating");
+
+        const genreSelect =
+            document.getElementById("predictionGenre");
+
+        ratingSelect.innerHTML =
+            '<option value="">Select Rating</option>';
+
+        genreSelect.innerHTML =
+            '<option value="">Select Genre</option>';
+
+        data.ratings.forEach(rating => {
+            const option = document.createElement("option");
+            option.value = rating;
+            option.textContent = rating;
+            ratingSelect.appendChild(option);
+        });
+
+        data.genres.forEach(genre => {
+            const option = document.createElement("option");
+            option.value = genre;
+            option.textContent = genre;
+            genreSelect.appendChild(option);
+        });
+
+        const yearInput =
+            document.getElementById("predictionYear");
+
+        yearInput.min = data.min_year;
+        yearInput.max = data.max_year;
+        yearInput.placeholder =
+            `Enter Year (${data.min_year}-${data.max_year})`;
+
+    } catch (error) {
+        console.error("Prediction options error:", error);
+
+        document.getElementById("predictionResults").innerHTML =
+            "<p>Unable to load prediction options. Please refresh the page.</p>";
+    }
+}
+
+
+// ==========================================
+// 7. MACHINE LEARNING CONTENT PREDICTION
+// ==========================================
+
+async function predictContent() {
+
+    const year = document.getElementById("predictionYear").value;
+    const rating = document.getElementById("predictionRating").value;
+    const genre = document.getElementById("predictionGenre").value;
+
+    const resultsDiv =
+        document.getElementById("predictionResults");
+
+    if (!year || !rating || !genre) {
+        resultsDiv.innerHTML =
+            "<p>Please enter year and select rating and genre.</p>";
+        return;
+    }
+
+    resultsDiv.innerHTML = "<p>Predicting content using Machine Learning...</p>";
+
+    try {
+        const response = await fetch("/api/predict-content", {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                release_year: year,
+                rating: rating,
+                genre: genre
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            resultsDiv.innerHTML =
+                `<p>${escapeHTML(data.error || "Prediction failed.")}</p>`;
+            return;
+        }
+
+        resultsDiv.innerHTML = `
+            <div class="result-card">
+                <h3>Prediction Result</h3>
+
+                <h2>${escapeHTML(data.prediction)}</h2>
+
+                <p>
+                    <strong>Prediction Confidence:</strong>
+                    ${Number(data.confidence).toFixed(2)}%
+                </p>
+
+                <p>
+                    <strong>Model Accuracy:</strong>
+                    ${Number(data.accuracy).toFixed(2)}%
+                </p>
+
+                <p>
+                    <strong>Release Year:</strong>
+                    ${escapeHTML(year)}
+                </p>
+
+                <p>
+                    <strong>Rating:</strong>
+                    ${escapeHTML(rating)}
+                </p>
+
+                <p>
+                    <strong>Genre:</strong>
+                    ${escapeHTML(genre)}
+                </p>
+            </div>
+        `;
+
+    } catch (error) {
+        resultsDiv.innerHTML =
+            "<p>Error predicting content. Please try again.</p>";
+
+        console.error("Prediction error:", error);
+    }
+}
+
+
+// ==========================================
+// 8. ADVANCED FILTERS
 // ==========================================
 
 async function applyFilters() {
@@ -269,7 +415,8 @@ async function applyFilters() {
         const data = await response.json();
 
         if (!response.ok) {
-            resultsDiv.innerHTML = `<p>${escapeHTML(data.error || "Unable to apply filters.")}</p>`;
+            resultsDiv.innerHTML =
+                `<p>${escapeHTML(data.error || "Unable to apply filters.")}</p>`;
             return;
         }
 
@@ -280,6 +427,7 @@ async function applyFilters() {
 
         resultsDiv.innerHTML = `
             <h3>Filtered Results: ${data.length}</h3>
+
             ${data.map(item => `
                 <div class="result-card">
                     <h3>${escapeHTML(item.title)}</h3>
@@ -300,7 +448,7 @@ async function applyFilters() {
 
 
 // ==========================================
-// 7. CLEAR FILTERS
+// 9. CLEAR FILTERS
 // ==========================================
 
 function clearFilters() {
@@ -311,12 +459,11 @@ function clearFilters() {
     document.getElementById("filterGenre").value = "";
 
     document.getElementById("filterResults").innerHTML = "";
-
 }
 
 
 // ==========================================
-// 8. DOWNLOAD FILTERED RESULTS AS CSV
+// 10. DOWNLOAD FILTERED RESULTS AS CSV
 // ==========================================
 
 function downloadCSV() {
@@ -360,20 +507,21 @@ function downloadCSV() {
     });
 
     const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
 
-    link.href = URL.createObjectURL(blob);
+    link.href = url;
     link.download = "Netflix_Filtered_Titles.csv";
 
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 
-    URL.revokeObjectURL(link.href);
+    URL.revokeObjectURL(url);
 }
 
 
 // ==========================================
-// 9. SAFE HTML TEXT
+// 11. SAFE HTML TEXT
 // ==========================================
 
 function escapeHTML(value) {
@@ -390,7 +538,7 @@ function escapeHTML(value) {
 
 
 // ==========================================
-// 10. ENTER KEY SEARCH
+// 12. ENTER KEY SEARCH
 // ==========================================
 
 document.getElementById("searchInput").addEventListener(
@@ -413,10 +561,12 @@ document.getElementById("recommendInput").addEventListener(
 
 
 // ==========================================
-// 11. LOAD ALL DASHBOARD DATA
+// 13. LOAD ALL DASHBOARD DATA
 // ==========================================
 
 loadNetflixData();
+
+loadPredictionOptions();
 
 createChart(
     "/api/type-data",
@@ -463,4 +613,3 @@ createChart(
     "Titles by Director",
     true
 );
-
