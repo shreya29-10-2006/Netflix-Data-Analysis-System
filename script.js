@@ -39,10 +39,7 @@ async function createChart(url, canvasId, chartType, label, horizontal = false) 
 
         const canvas = document.getElementById(canvasId);
 
-        if (!canvas) {
-            console.error("Chart canvas not found:", canvasId);
-            return;
-        }
+        if (!canvas) return;
 
         if (chartInstances[canvasId]) {
             chartInstances[canvasId].destroy();
@@ -50,40 +47,29 @@ async function createChart(url, canvasId, chartType, label, horizontal = false) 
 
         chartInstances[canvasId] = new Chart(canvas, {
             type: chartType,
-
             data: {
                 labels: data.labels,
                 datasets: [{
                     label: label,
                     data: data.values,
                     backgroundColor: [
-                        "#E50914",
-                        "#B20710",
-                        "#831010",
-                        "#F5A623",
-                        "#E85D75",
-                        "#6C3483",
-                        "#2874A6",
-                        "#148F77",
-                        "#D35400",
+                        "#E50914", "#B20710", "#831010",
+                        "#F5A623", "#E85D75", "#6C3483",
+                        "#2874A6", "#148F77", "#D35400",
                         "#566573"
                     ],
                     borderWidth: 1
                 }]
             },
-
             options: {
                 responsive: true,
                 maintainAspectRatio: true,
-
                 indexAxis: horizontal ? "y" : "x",
-
                 plugins: {
                     legend: {
                         display: chartType !== "bar"
                     }
                 },
-
                 scales: chartType === "bar" ? {
                     y: {
                         beginAtZero: true
@@ -99,7 +85,132 @@ async function createChart(url, canvasId, chartType, label, horizontal = false) 
 
 
 // ==========================================
-// 3. SEARCH NETFLIX TITLES
+// 3. SAFE HTML TEXT
+// ==========================================
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+}
+
+
+// ==========================================
+// 4. LOAD MOVIE POSTERS
+// ==========================================
+
+async function loadPosters(items, container) {
+
+    const posterImages = container.querySelectorAll("[data-poster-index]");
+
+    await Promise.all(
+        Array.from(posterImages).map(async image => {
+
+            const index = Number(image.dataset.posterIndex);
+            const item = items[index];
+
+            if (!item || !item.title) return;
+
+            try {
+                const response = await fetch(
+                    `/api/poster?title=${encodeURIComponent(item.title)}&type=${encodeURIComponent(item.type || "Movie")}`
+                );
+
+                if (!response.ok) return;
+
+                const data = await response.json();
+
+                if (data.poster) {
+                    image.src = data.poster;
+                    image.classList.add("poster-loaded");
+                } else {
+                    image.classList.add("poster-unavailable");
+                }
+
+            } catch (error) {
+                console.error("Poster loading error:", item.title, error);
+                image.classList.add("poster-unavailable");
+            }
+        })
+    );
+}
+
+
+// ==========================================
+// 5. DISPLAY TITLE CARDS WITH POSTERS
+// ==========================================
+
+function displayTitleCards(items, container, mode = "normal") {
+
+    container.innerHTML = `
+        <div class="poster-grid">
+            ${items.map((item, index) => {
+
+                const title = escapeHTML(item.title);
+                const type = escapeHTML(item.type);
+                const year = escapeHTML(item.release_year ?? "");
+                const rating = escapeHTML(item.rating ?? "");
+                const genre = escapeHTML(
+                    item.listed_in ?? item.genre ?? ""
+                );
+                const description = escapeHTML(item.description ?? "");
+
+                let extra = "";
+
+                if (mode === "recommendation") {
+                    extra = `
+                        <p><strong>Similarity:</strong>
+                            ${(Number(item.similarity) * 100).toFixed(1)}%
+                        </p>
+                    `;
+                }
+
+                return `
+                    <div class="result-card poster-card">
+
+                        <div class="poster-image-container">
+                            <img
+                                class="movie-poster"
+                                data-poster-index="${index}"
+                                alt="${title} poster"
+                                src="https://placehold.co/300x450/181818/ffffff?text=Loading"
+                                loading="lazy"
+                            >
+                        </div>
+
+                        <div class="poster-details">
+                            <h3>${title}</h3>
+
+                            <p><strong>Type:</strong> ${type}</p>
+                            <p><strong>Release Year:</strong> ${year}</p>
+                            <p><strong>Rating:</strong> ${rating}</p>
+                            <p><strong>Genre:</strong> ${genre}</p>
+
+                            ${extra}
+
+                            ${description
+                                ? `<p>${description}</p>`
+                                : ""
+                            }
+                        </div>
+
+                    </div>
+                `;
+
+            }).join("")}
+        </div>
+    `;
+
+    loadPosters(items, container);
+}
+
+
+// ==========================================
+// 6. SEARCH NETFLIX TITLES
 // ==========================================
 
 async function searchNetflix() {
@@ -121,21 +232,12 @@ async function searchNetflix() {
 
         const data = await response.json();
 
-        if (!data.length) {
+        if (!response.ok || !data.length) {
             resultsDiv.innerHTML = "<p>No titles found.</p>";
             return;
         }
 
-        resultsDiv.innerHTML = data.map(item => `
-            <div class="result-card">
-                <h3>${escapeHTML(item.title)}</h3>
-                <p><strong>Type:</strong> ${escapeHTML(item.type)}</p>
-                <p><strong>Release Year:</strong> ${escapeHTML(item.release_year)}</p>
-                <p><strong>Rating:</strong> ${escapeHTML(item.rating)}</p>
-                <p><strong>Genre:</strong> ${escapeHTML(item.listed_in)}</p>
-                <p>${escapeHTML(item.description)}</p>
-            </div>
-        `).join("");
+        displayTitleCards(data, resultsDiv);
 
     } catch (error) {
         resultsDiv.innerHTML = "<p>Error searching titles.</p>";
@@ -145,7 +247,7 @@ async function searchNetflix() {
 
 
 // ==========================================
-// 4. MACHINE LEARNING RECOMMENDATIONS
+// 7. MACHINE LEARNING RECOMMENDATIONS
 // ==========================================
 
 async function getRecommendations() {
@@ -154,7 +256,8 @@ async function getRecommendations() {
     const resultsDiv = document.getElementById("recommendResults");
 
     if (!title) {
-        resultsDiv.innerHTML = "<p>Please enter a movie or TV show name.</p>";
+        resultsDiv.innerHTML =
+            "<p>Please enter a movie or TV show name.</p>";
         return;
     }
 
@@ -178,27 +281,18 @@ async function getRecommendations() {
             return;
         }
 
-        resultsDiv.innerHTML = data.map(item => `
-            <div class="result-card">
-                <h3>${escapeHTML(item.title)}</h3>
-                <p><strong>Type:</strong> ${escapeHTML(item.type)}</p>
-                <p><strong>Genre:</strong> ${escapeHTML(item.genre)}</p>
-                <p><strong>Rating:</strong> ${escapeHTML(item.rating)}</p>
-                <p><strong>Similarity:</strong>
-                    ${(Number(item.similarity) * 100).toFixed(1)}%
-                </p>
-            </div>
-        `).join("");
+        displayTitleCards(data, resultsDiv, "recommendation");
 
     } catch (error) {
-        resultsDiv.innerHTML = "<p>Error loading recommendations.</p>";
+        resultsDiv.innerHTML =
+            "<p>Error loading recommendations.</p>";
         console.error(error);
     }
 }
 
 
 // ==========================================
-// 5. GENRE-BASED RECOMMENDATIONS
+// 8. GENRE-BASED RECOMMENDATIONS
 // ==========================================
 
 async function getGenreRecommendations() {
@@ -226,26 +320,18 @@ async function getGenreRecommendations() {
             return;
         }
 
-        resultsDiv.innerHTML = data.map(item => `
-            <div class="result-card">
-                <h3>${escapeHTML(item.title)}</h3>
-                <p><strong>Type:</strong> ${escapeHTML(item.type)}</p>
-                <p><strong>Year:</strong> ${escapeHTML(item.release_year)}</p>
-                <p><strong>Rating:</strong> ${escapeHTML(item.rating)}</p>
-                <p><strong>Genre:</strong> ${escapeHTML(item.listed_in)}</p>
-                <p>${escapeHTML(item.description)}</p>
-            </div>
-        `).join("");
+        displayTitleCards(data, resultsDiv);
 
     } catch (error) {
-        resultsDiv.innerHTML = "<p>Error loading genre recommendations.</p>";
+        resultsDiv.innerHTML =
+            "<p>Error loading genre recommendations.</p>";
         console.error(error);
     }
 }
 
 
 // ==========================================
-// 6. LOAD PREDICTION OPTIONS
+// 9. LOAD PREDICTION OPTIONS
 // ==========================================
 
 async function loadPredictionOptions() {
@@ -303,7 +389,7 @@ async function loadPredictionOptions() {
 
 
 // ==========================================
-// 7. MACHINE LEARNING CONTENT PREDICTION
+// 10. MACHINE LEARNING CONTENT PREDICTION
 // ==========================================
 
 async function predictContent() {
@@ -321,16 +407,15 @@ async function predictContent() {
         return;
     }
 
-    resultsDiv.innerHTML = "<p>Predicting content using Machine Learning...</p>";
+    resultsDiv.innerHTML =
+        "<p>Predicting content using Machine Learning...</p>";
 
     try {
         const response = await fetch("/api/predict-content", {
             method: "POST",
-
             headers: {
                 "Content-Type": "application/json"
             },
-
             body: JSON.stringify({
                 release_year: year,
                 rating: rating,
@@ -349,33 +434,19 @@ async function predictContent() {
         resultsDiv.innerHTML = `
             <div class="result-card">
                 <h3>Prediction Result</h3>
-
                 <h2>${escapeHTML(data.prediction)}</h2>
 
-                <p>
-                    <strong>Prediction Confidence:</strong>
+                <p><strong>Prediction Confidence:</strong>
                     ${Number(data.confidence).toFixed(2)}%
                 </p>
 
-                <p>
-                    <strong>Model Accuracy:</strong>
+                <p><strong>Model Accuracy:</strong>
                     ${Number(data.accuracy).toFixed(2)}%
                 </p>
 
-                <p>
-                    <strong>Release Year:</strong>
-                    ${escapeHTML(year)}
-                </p>
-
-                <p>
-                    <strong>Rating:</strong>
-                    ${escapeHTML(rating)}
-                </p>
-
-                <p>
-                    <strong>Genre:</strong>
-                    ${escapeHTML(genre)}
-                </p>
+                <p><strong>Release Year:</strong> ${escapeHTML(year)}</p>
+                <p><strong>Rating:</strong> ${escapeHTML(rating)}</p>
+                <p><strong>Genre:</strong> ${escapeHTML(genre)}</p>
             </div>
         `;
 
@@ -389,7 +460,7 @@ async function predictContent() {
 
 
 // ==========================================
-// 8. ADVANCED FILTERS
+// 11. ADVANCED FILTERS
 // ==========================================
 
 async function applyFilters() {
@@ -400,7 +471,6 @@ async function applyFilters() {
     const genre = document.getElementById("filterGenre").value.trim();
 
     const resultsDiv = document.getElementById("filterResults");
-
     const params = new URLSearchParams();
 
     if (type) params.append("type", type);
@@ -411,7 +481,10 @@ async function applyFilters() {
     resultsDiv.innerHTML = "<p>Applying filters...</p>";
 
     try {
-        const response = await fetch(`/api/filter?${params.toString()}`);
+        const response = await fetch(
+            `/api/filter?${params.toString()}`
+        );
+
         const data = await response.json();
 
         if (!response.ok) {
@@ -421,24 +494,15 @@ async function applyFilters() {
         }
 
         if (!data.length) {
-            resultsDiv.innerHTML = "<p>No matching titles found.</p>";
+            resultsDiv.innerHTML =
+                "<p>No matching titles found.</p>";
             return;
         }
 
-        resultsDiv.innerHTML = `
-            <h3>Filtered Results: ${data.length}</h3>
+        resultsDiv.innerHTML =
+            `<h3>Filtered Results: ${data.length}</h3>`;
 
-            ${data.map(item => `
-                <div class="result-card">
-                    <h3>${escapeHTML(item.title)}</h3>
-                    <p><strong>Type:</strong> ${escapeHTML(item.type)}</p>
-                    <p><strong>Year:</strong> ${escapeHTML(item.release_year)}</p>
-                    <p><strong>Rating:</strong> ${escapeHTML(item.rating)}</p>
-                    <p><strong>Genre:</strong> ${escapeHTML(item.listed_in)}</p>
-                    <p>${escapeHTML(item.description)}</p>
-                </div>
-            `).join("")}
-        `;
+        displayTitleCards(data, resultsDiv);
 
     } catch (error) {
         resultsDiv.innerHTML = "<p>Error applying filters.</p>";
@@ -448,7 +512,7 @@ async function applyFilters() {
 
 
 // ==========================================
-// 9. CLEAR FILTERS
+// 12. CLEAR FILTERS
 // ==========================================
 
 function clearFilters() {
@@ -457,20 +521,19 @@ function clearFilters() {
     document.getElementById("filterYear").value = "";
     document.getElementById("filterRating").value = "";
     document.getElementById("filterGenre").value = "";
-
     document.getElementById("filterResults").innerHTML = "";
 }
 
 
 // ==========================================
-// 10. DOWNLOAD FILTERED RESULTS AS CSV
+// 13. DOWNLOAD FILTERED RESULTS AS CSV
 // ==========================================
 
 function downloadCSV() {
 
-    const cards = document.querySelectorAll(
-        "#filterResults .result-card"
-    );
+    const resultsDiv = document.getElementById("filterResults");
+
+    const cards = resultsDiv.querySelectorAll(".poster-card");
 
     if (!cards.length) {
         alert("Please apply filters before downloading.");
@@ -483,17 +546,19 @@ function downloadCSV() {
 
     cards.forEach(card => {
 
-        const paragraphs = card.querySelectorAll("p");
+        const details = card.querySelector(".poster-details");
 
-        const values = Array.from(paragraphs).map(p => {
-            return p.textContent.replace(/^[^:]+:\s*/, "").trim();
-        });
+        const paragraphs = details.querySelectorAll("p");
+
+        const values = Array.from(paragraphs).map(p =>
+            p.textContent.replace(/^[^:]+:\s*/, "").trim()
+        );
 
         rows.push([
-            card.querySelector("h3")?.textContent || "",
-            ...values
+            details.querySelector("h3")?.textContent || "",
+            ...values.slice(0, 4),
+            values[4] || ""
         ]);
-
     });
 
     const csvContent = rows.map(row =>
@@ -521,24 +586,7 @@ function downloadCSV() {
 
 
 // ==========================================
-// 11. SAFE HTML TEXT
-// ==========================================
-
-function escapeHTML(value) {
-
-    return String(value ?? "").replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[character]);
-
-}
-
-
-// ==========================================
-// 12. ENTER KEY SEARCH
+// 14. ENTER KEY SEARCH
 // ==========================================
 
 document.getElementById("searchInput").addEventListener(
@@ -561,7 +609,7 @@ document.getElementById("recommendInput").addEventListener(
 
 
 // ==========================================
-// 13. LOAD ALL DASHBOARD DATA
+// 15. LOAD ALL DASHBOARD DATA
 // ==========================================
 
 loadNetflixData();
