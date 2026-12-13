@@ -2,6 +2,7 @@
 from flask import Flask, jsonify, send_from_directory, request
 import pandas as pd
 import os
+
 from recommender import NetflixRecommender
 
 app = Flask(__name__)
@@ -125,7 +126,7 @@ def year_data():
 
 
 # ==========================================
-# 9. SEARCH MOVIES AND TV SHOWS
+# 9. SEARCH NETFLIX TITLES
 # ==========================================
 
 @app.route("/api/search")
@@ -320,7 +321,39 @@ def director_data():
 
 
 # ==========================================
-# 15. RUN FLASK APPLICATION
+# 15. CONTENT PREDICTION PREPARATION
+# ==========================================
+
+@app.route("/api/prediction-options")
+def prediction_options():
+
+    ratings = sorted(
+        df["rating"].dropna().astype(str).unique().tolist()
+    )
+
+    genres = (
+        df["listed_in"]
+        .dropna()
+        .str.split(",")
+        .explode()
+        .str.strip()
+        .dropna()
+        .unique()
+        .tolist()
+    )
+
+    genres = sorted([genre for genre in genres if genre])
+
+    return jsonify({
+        "ratings": ratings,
+        "genres": genres,
+        "min_year": int(df["release_year"].min()),
+        "max_year": int(df["release_year"].max())
+    })
+
+
+# ==========================================
+# 16. RUN FLASK APPLICATION
 # ==========================================
 
 if __name__ == "__main__":
