@@ -2,7 +2,7 @@
 from flask import Flask, jsonify, send_from_directory, request
 import pandas as pd
 import os
-
+from content_predictor import NetflixContentPredictor
 from recommender import NetflixRecommender
 
 app = Flask(__name__)
@@ -32,6 +32,7 @@ else:
 df = pd.read_csv(DATASET_PATH)
 
 recommender = NetflixRecommender(df)
+    predictor = NetflixContentPredictor(df)
 
 
 # ==========================================
