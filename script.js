@@ -50,10 +50,8 @@ async function createChart(
 
         new Chart(document.getElementById(canvasId), {
             type: chartType,
-
             data: {
                 labels: data.labels,
-
                 datasets: [{
                     label: label,
                     data: data.values,
@@ -78,7 +76,6 @@ async function createChart(
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-
                 indexAxis: horizontal ? "y" : "x",
 
                 plugins: {
@@ -94,7 +91,6 @@ async function createChart(
                         ticks: { color: "#dddddd" },
                         grid: { color: "#444444" }
                     },
-
                     y: {
                         ticks: { color: "#dddddd" },
                         grid: { color: "#444444" }
@@ -223,14 +219,26 @@ async function getRecommendations() {
             return;
         }
 
-        results.innerHTML = data.map(movie => `
-            <div class="recommendation-card">
-                <h3>${movie.title || movie.Title}</h3>
-            </div>
-        `).join("");
+        results.innerHTML = data.map(movie => {
+            const similarity = Number(movie.similarity);
+
+            const percentage = Number.isFinite(similarity)
+                ? (similarity * 100).toFixed(1)
+                : "N/A";
+
+            return `
+                <div class="recommendation-card">
+                    <h3>${movie.title || movie.Title}</h3>
+                    <p>
+                        Similarity: ${percentage}${percentage === "N/A" ? "" : "%"}
+                    </p>
+                </div>
+            `;
+        }).join("");
 
     } catch (error) {
         console.error("Recommendation error:", error);
+
         results.innerHTML =
             "Something went wrong. Please try again.";
     }
