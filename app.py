@@ -25,6 +25,9 @@ else:
 df = pd.read_csv(DATASET_PATH)
 from recommender import NetflixRecommender
 
+recommender = NetflixRecommender(df)
+from recommender import NetflixRecommender
+
 # Create the recommendation model
 recommender = NetflixRecommender(df)
 
@@ -134,6 +137,23 @@ def search_titles():
 
 
 if __name__ == "__main__":
+    # Movie Recommendation API
+@app.route("/api/recommend")
+def recommend_titles():
+
+    title = request.args.get("title", "").strip()
+
+    if not title:
+        return jsonify({"error": "Please enter a title"}), 400
+
+    recommendations = recommender.recommend(title)
+
+    if not recommendations:
+        return jsonify({
+            "error": "Title not found. Try the exact Netflix title."
+        }), 404
+
+    return jsonify(recommendations)
     
 # ML Movie Recommendation API
 
