@@ -283,6 +283,50 @@ async function getRecommendations() {
                 <h3>${movie.title || movie.Title}</h3>
             </div>
         `).join("");
+        
+// Genre-Based Recommendations
+async function getGenreRecommendations() {
+
+    const genre = document.getElementById("genreSelect").value;
+    const resultsDiv = document.getElementById("genreResults");
+
+    if (!genre) {
+        resultsDiv.innerHTML = "Please select a genre.";
+        return;
+    }
+
+    resultsDiv.innerHTML = "Loading recommendations...";
+
+    try {
+
+        const response = await fetch(
+            `/api/genre-recommend?genre=${encodeURIComponent(genre)}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            resultsDiv.innerHTML = data.error || "No titles found.";
+            return;
+        }
+
+        resultsDiv.innerHTML = data.map(movie => `
+            <div class="result-card">
+                <h3>${movie.title}</h3>
+                <p><strong>Type:</strong> ${movie.type}</p>
+                <p><strong>Release Year:</strong> ${movie.release_year}</p>
+                <p><strong>Rating:</strong> ${movie.rating}</p>
+                <p><strong>Genre:</strong> ${movie.listed_in}</p>
+                <p>${movie.description}</p>
+            </div>
+        `).join("");
+
+    } catch (error) {
+        resultsDiv.innerHTML = "Something went wrong. Please try again.";
+        console.error(error);
+    }
+}
+
 
     } catch (error) {
         results.innerHTML = "Something went wrong. Please try again.";
