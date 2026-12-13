@@ -368,3 +368,60 @@ createChart("/api/type-data", "typeChart", "pie", "Number of Titles");
 createChart("/api/genre-data", "genreChart", "bar", "Titles by Genre", true);
 createChart("/api/country-data", "countryChart", "bar", "Titles by Country", true);
 createChart("/api/year-data", "yearChart", "line", "Titles by Release Year");
+// ==========================================
+// 10. DOWNLOAD FILTERED RESULTS AS CSV
+// ==========================================
+
+function downloadCSV() {
+
+    const results = document.querySelectorAll(
+        "#filterResults .result-card"
+    );
+
+    if (results.length === 0) {
+        alert("Please apply filters before downloading!");
+        return;
+    }
+
+    let csv = "Title,Type,Release Year,Rating,Genre,Description\n";
+
+    results.forEach(card => {
+
+        const values = Array.from(card.querySelectorAll("h3, p"))
+            .map(element => element.textContent.trim());
+
+        const title = values[0] || "";
+        const details = values[1] || "";
+        const genre = values[2] || "";
+        const description = values[3] || "";
+
+        const parts = details.split("|").map(x => x.trim());
+
+        const row = [
+            title,
+            parts[0] || "",
+            parts[1] || "",
+            (parts[2] || "").replace("Rating:", "").trim(),
+            genre.replace("Genre:", "").trim(),
+            description
+        ];
+
+        csv += row.map(value =>
+            `"${String(value).replace(/"/g, '""')}"`
+        ).join(",") + "\n";
+    });
+
+    const blob = new Blob([csv], {
+        type: "text/csv;charset=utf-8;"
+    });
+
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "Netflix_Filtered_Titles.csv";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(link.href);
+}
