@@ -326,6 +326,61 @@ async function getGenreRecommendations() {
         console.error(error);
     }
 }
+        
+async function getGenreRecommendations() {
+    const genreSelect = document.getElementById("genreSelect");
+    const resultsDiv = document.getElementById("genreResults");
+
+    const genre = genreSelect.value;
+
+    if (!genre) {
+        resultsDiv.textContent = "Please select a genre.";
+        return;
+    }
+
+    resultsDiv.textContent = "Loading titles...";
+
+    try {
+        const response = await fetch(
+            `/api/genre-recommend?genre=${encodeURIComponent(genre)}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            resultsDiv.textContent = data.error || "No titles found.";
+            return;
+        }
+
+        resultsDiv.innerHTML = "";
+
+        data.forEach(movie => {
+            const card = document.createElement("div");
+            card.className = "result-card";
+
+            const title = document.createElement("h3");
+            title.textContent = movie.title;
+
+            const details = document.createElement("p");
+            details.textContent =
+                `${movie.type} | ${movie.release_year} | ${movie.rating}`;
+
+            const genres = document.createElement("p");
+            genres.textContent = "Genre: " + movie.listed_in;
+
+            const description = document.createElement("p");
+            description.textContent = movie.description;
+
+            card.append(title, details, genres, description);
+            resultsDiv.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Genre recommendation error:", error);
+        resultsDiv.textContent = "Something went wrong. Please try again.";
+    }
+}
+
 
 
     } catch (error) {
