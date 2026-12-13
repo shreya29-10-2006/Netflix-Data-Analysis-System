@@ -156,3 +156,41 @@ def recommend_titles():
 # Run Flask application
 if __name__ == "__main__":
     app.run(debug=True)
+    
+# Genre-Based Recommendation API
+@app.route("/api/genre-recommend")
+def genre_recommend():
+    genre = request.args.get("genre", "").strip()
+
+    if not genre:
+        return jsonify({
+            "error": "Please enter a genre"
+        }), 400
+
+    results = df[
+        df["listed_in"].str.contains(
+            genre,
+            case=False,
+            na=False,
+            regex=False
+        )
+    ].head(20)
+
+    if results.empty:
+        return jsonify({
+            "error": "No titles found for this genre."
+        }), 404
+
+    columns = [
+        "title",
+        "type",
+        "release_year",
+        "rating",
+        "listed_in",
+        "description"
+    ]
+
+    return jsonify(
+        results[columns].fillna("").to_dict(orient="records")
+    )
+
