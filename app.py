@@ -153,6 +153,7 @@ def recommend_titles():
 
 # Run Flask application
 
+
 # ML Movie Recommendation API
 @app.route("/api/recommend")
 def recommend_titles():
