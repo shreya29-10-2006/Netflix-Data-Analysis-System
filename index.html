@@ -51,7 +51,6 @@
 
         <!-- Search Section -->
         <section class="search-section">
-
             <h2>Search Netflix Titles</h2>
 
             <div class="search-box">
@@ -60,44 +59,35 @@
                     id="searchInput"
                     placeholder="Enter movie or TV show name..."
                 >
-
                 <button onclick="searchNetflix()">Search</button>
             </div>
 
             <div id="searchResults" class="search-results"></div>
-
         </section>
 
         <!-- ML Recommendation Section -->
         <section class="recommendation-section">
-
             <h2>Movie Recommendations</h2>
             <p>Discover movies and shows similar to your favourites.</p>
 
             <div class="search-box">
-
                 <input
                     type="text"
                     id="recommendInput"
                     placeholder="Enter a movie or TV show name..."
                 >
-
                 <button onclick="getRecommendations()">Recommend</button>
-
             </div>
 
             <div id="recommendResults" class="search-results"></div>
-
         </section>
 
         <!-- Genre-Based Recommendations -->
         <section class="genre-section">
-
             <h2>Explore by Genre</h2>
             <p>Select a genre to discover Netflix movies and shows.</p>
 
             <div class="search-box">
-
                 <select id="genreSelect">
                     <option value="">Select Genre</option>
                     <option value="Action">Action</option>
@@ -115,11 +105,9 @@
                 <button onclick="getGenreRecommendations()">
                     Find Titles
                 </button>
-
             </div>
 
             <div id="genreResults" class="search-results"></div>
-
         </section>
 
         <!-- Advanced Filters -->
@@ -130,14 +118,12 @@
 
             <div class="search-box">
 
-                <!-- Content Type -->
                 <select id="filterType">
                     <option value="">All Content Types</option>
                     <option value="Movie">Movies</option>
                     <option value="TV Show">TV Shows</option>
                 </select>
 
-                <!-- Release Year -->
                 <input
                     type="number"
                     id="filterYear"
@@ -146,7 +132,6 @@
                     max="2100"
                 >
 
-                <!-- Rating -->
                 <select id="filterRating">
                     <option value="">All Ratings</option>
                     <option value="G">G</option>
@@ -161,20 +146,17 @@
                     <option value="TV-Y7">TV-Y7</option>
                 </select>
 
-                <!-- Genre -->
                 <input
                     type="text"
                     id="filterGenre"
                     placeholder="Enter genre (e.g. Action)"
                 >
 
-                <button onclick="applyFilters()">
-                    Apply Filters
-                </button>
+                <button onclick="applyFilters()">Apply Filters</button>
 
-                <button onclick="clearFilters()">
-                    Clear Filters
-                </button>
+                <button onclick="clearFilters()">Clear Filters</button>
+
+                <button onclick="downloadCSV()">Download CSV</button>
 
             </div>
 
@@ -210,7 +192,6 @@
                 </div>
 
             </div>
-
         </section>
 
         <!-- About Project -->
@@ -226,7 +207,6 @@
                 JavaScript and Chart.js to display interactive
                 data visualizations, search results and movie recommendations.
             </p>
-
         </section>
 
     </main>
@@ -236,7 +216,7 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="script.js?v=3"></script>
+    <script src="script.js?v=4"></script>
 
 </body>
 </html>
