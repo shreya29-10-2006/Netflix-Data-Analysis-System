@@ -89,6 +89,39 @@
             <div id="recommendResults" class="search-results"></div>
 
         </section>
+        
+<!-- Genre-Based Recommendations -->
+<section class="genre-section">
+
+    <h2>Explore by Genre</h2>
+    <p>Select a genre to discover Netflix movies and shows.</p>
+
+    <div class="search-box">
+
+        <select id="genreSelect">
+            <option value="">Select Genre</option>
+            <option value="Action">Action</option>
+            <option value="Comedy">Comedy</option>
+            <option value="Horror">Horror</option>
+            <option value="Romantic">Romantic</option>
+            <option value="Drama">Drama</option>
+            <option value="Documentaries">Documentaries</option>
+            <option value="Thrillers">Thrillers</option>
+            <option value="Children">Children</option>
+            <option value="International Movies">International Movies</option>
+            <option value="Crime TV Shows">Crime TV Shows</option>
+        </select>
+
+        <button onclick="getGenreRecommendations()">
+            Find Titles
+        </button>
+
+    </div>
+
+    <div id="genreResults" class="search-results"></div>
+
+</section>
+
 
         <!-- Charts Section -->
         <section class="charts-section">
