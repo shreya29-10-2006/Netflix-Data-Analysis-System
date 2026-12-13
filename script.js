@@ -6,11 +6,6 @@
 async function loadNetflixData() {
     try {
         const response = await fetch("/api/summary");
-
-        if (!response.ok) {
-            throw new Error("Summary loading failed");
-        }
-
         const data = await response.json();
 
         document.getElementById("totalTitles").textContent =
@@ -26,90 +21,79 @@ async function loadNetflixData() {
             data.total_countries.toLocaleString();
 
     } catch (error) {
-        console.error("Dashboard error:", error);
+        console.error("Dashboard loading error:", error);
     }
 }
 
 
 // ==========================================
-// 2. CREATE CHARTS
+// 2. CREATE CHART FUNCTION
 // ==========================================
+
+const chartInstances = {};
 
 async function createChart(url, canvasId, chartType, label, horizontal = false) {
     try {
         const response = await fetch(url);
-
-        if (!response.ok) {
-            throw new Error("Chart loading failed");
-        }
-
         const data = await response.json();
 
-        new Chart(document.getElementById(canvasId), {
+        const canvas = document.getElementById(canvasId);
+
+        if (!canvas) {
+            console.error("Chart canvas not found:", canvasId);
+            return;
+        }
+
+        if (chartInstances[canvasId]) {
+            chartInstances[canvasId].destroy();
+        }
+
+        chartInstances[canvasId] = new Chart(canvas, {
             type: chartType,
 
             data: {
                 labels: data.labels,
-
                 datasets: [{
                     label: label,
                     data: data.values,
-
                     backgroundColor: [
-                        "#e50914",
-                        "#f5c518",
-                        "#2196f3",
-                        "#4caf50",
-                        "#9c27b0",
-                        "#ff9800",
-                        "#00bcd4",
-                        "#795548",
-                        "#607d8b",
-                        "#e91e63"
+                        "#E50914",
+                        "#B20710",
+                        "#831010",
+                        "#F5A623",
+                        "#E85D75",
+                        "#6C3483",
+                        "#2874A6",
+                        "#148F77",
+                        "#D35400",
+                        "#566573"
                     ],
-
                     borderWidth: 1
                 }]
             },
 
             options: {
                 responsive: true,
-                maintainAspectRatio: false,
+                maintainAspectRatio: true,
 
                 indexAxis: horizontal ? "y" : "x",
 
                 plugins: {
                     legend: {
-                        labels: {
-                            color: "#ffffff"
-                        }
+                        display: chartType !== "bar"
                     }
                 },
 
-                scales: chartType === "pie" ? {} : {
-                    x: {
-                        ticks: {
-                            color: "#dddddd"
-                        },
-                        grid: {
-                            color: "#444444"
-                        }
-                    },
-
+                scales: chartType === "bar" ? {
                     y: {
-                        ticks: {
-                            color: "#dddddd"
-                        },
-                        grid: {
-                            color: "#444444"
-                        }
+                        beginAtZero: true
                     }
-                }
+                } : {}
             }
         });
 
     } catch (error) {
-        console.error("Chart error:", error);
+        console.error("Chart loading error:", canvasId, error);
     }
 }
 
@@ -121,76 +105,60 @@ async function createChart(url, canvasId, chartType, label, horizontal = false) 
 async function searchNetflix() {
 
     const query = document.getElementById("searchInput").value.trim();
-    const results = document.getElementById("searchResults");
+    const resultsDiv = document.getElementById("searchResults");
 
     if (!query) {
-        results.textContent = "Please enter a movie or TV show name.";
+        resultsDiv.innerHTML = "<p>Please enter a title to search.</p>";
         return;
     }
 
-    results.textContent = "Searching...";
+    resultsDiv.innerHTML = "<p>Searching...</p>";
 
     try {
         const response = await fetch(
-            "/api/search?q=" + encodeURIComponent(query)
+            `/api/search?q=${encodeURIComponent(query)}`
         );
 
         const data = await response.json();
 
-        if (!response.ok || data.length === 0) {
-            results.textContent = "No titles found.";
+        if (!data.length) {
+            resultsDiv.innerHTML = "<p>No titles found.</p>";
             return;
         }
 
-        results.innerHTML = "";
-
-        data.forEach(movie => {
-
-            const card = document.createElement("div");
-            card.className = "result-card";
-
-            const title = document.createElement("h3");
-            title.textContent = movie.title;
-
-            const details = document.createElement("p");
-            details.textContent =
-                `${movie.type} | ${movie.release_year} | Rating: ${movie.rating || "Not available"}`;
-
-            const genre = document.createElement("p");
-            genre.textContent =
-                "Genre: " + (movie.listed_in || "Not available");
-
-            const description = document.createElement("p");
-            description.textContent =
-                movie.description || "Description not available.";
-
-            card.append(title, details, genre, description);
-
-            results.appendChild(card);
-        });
+        resultsDiv.innerHTML = data.map(item => `
+            <div class="result-card">
+                <h3>${escapeHTML(item.title)}</h3>
+                <p><strong>Type:</strong> ${escapeHTML(item.type)}</p>
+                <p><strong>Release Year:</strong> ${escapeHTML(item.release_year)}</p>
+                <p><strong>Rating:</strong> ${escapeHTML(item.rating)}</p>
+                <p><strong>Genre:</strong> ${escapeHTML(item.listed_in)}</p>
+                <p>${escapeHTML(item.description)}</p>
+            </div>
+        `).join("");
 
     } catch (error) {
-        console.error("Search error:", error);
-        results.textContent = "Something went wrong. Please try again.";
+        resultsDiv.innerHTML = "<p>Error searching titles.</p>";
+        console.error(error);
     }
 }
 
 
 // ==========================================
-// 4. ML-BASED RECOMMENDATIONS
+// 4. MACHINE LEARNING RECOMMENDATIONS
 // ==========================================
 
 async function getRecommendations() {
 
     const title = document.getElementById("recommendInput").value.trim();
-    const results = document.getElementById("recommendResults");
+    const resultsDiv = document.getElementById("recommendResults");
 
     if (!title) {
-        results.textContent = "Please enter a movie or TV show name.";
+        resultsDiv.innerHTML = "<p>Please enter a movie or TV show name.</p>";
         return;
     }
 
-    results.textContent = "Finding recommendations...";
+    resultsDiv.innerHTML = "<p>Finding similar titles...</p>";
 
     try {
         const response = await fetch(
@@ -199,39 +167,31 @@ async function getRecommendations() {
 
         const data = await response.json();
 
-        if (!response.ok || !Array.isArray(data) || data.length === 0) {
-            results.textContent =
-                data.error || "No recommendations found.";
+        if (!response.ok) {
+            resultsDiv.innerHTML = `<p>${escapeHTML(data.error || "No recommendations found.")}</p>`;
             return;
         }
 
-        results.innerHTML = "";
+        if (!data.length) {
+            resultsDiv.innerHTML = "<p>No recommendations found.</p>";
+            return;
+        }
 
-        data.forEach(movie => {
-
-            const card = document.createElement("div");
-            card.className = "recommendation-card";
-
-            const heading = document.createElement("h3");
-            heading.textContent =
-                movie.title || movie.Title || "Untitled";
-
-            const similarity = Number(movie.similarity);
-
-            const score = document.createElement("p");
-
-            score.textContent = Number.isFinite(similarity)
-                ? `Similarity: ${(similarity * 100).toFixed(1)}%`
-                : "Similarity: Not available";
-
-            card.append(heading, score);
-
-            results.appendChild(card);
-        });
+        resultsDiv.innerHTML = data.map(item => `
+            <div class="result-card">
+                <h3>${escapeHTML(item.title)}</h3>
+                <p><strong>Type:</strong> ${escapeHTML(item.type)}</p>
+                <p><strong>Genre:</strong> ${escapeHTML(item.genre)}</p>
+                <p><strong>Rating:</strong> ${escapeHTML(item.rating)}</p>
+                <p><strong>Similarity:</strong>
+                    ${Number(item.similarity * 100).toFixed(1)}%
+                </p>
+            </div>
+        `).join("");
 
     } catch (error) {
-        console.error("Recommendation error:", error);
-        results.textContent = "Something went wrong. Please try again.";
+        resultsDiv.innerHTML = "<p>Error loading recommendations.</p>";
+        console.error(error);
     }
 }
 
@@ -243,14 +203,14 @@ async function getRecommendations() {
 async function getGenreRecommendations() {
 
     const genre = document.getElementById("genreSelect").value;
-    const results = document.getElementById("genreResults");
+    const resultsDiv = document.getElementById("genreResults");
 
     if (!genre) {
-        results.textContent = "Please select a genre.";
+        resultsDiv.innerHTML = "<p>Please select a genre.</p>";
         return;
     }
 
-    results.textContent = "Loading titles...";
+    resultsDiv.innerHTML = "<p>Loading titles...</p>";
 
     try {
         const response = await fetch(
@@ -259,42 +219,25 @@ async function getGenreRecommendations() {
 
         const data = await response.json();
 
-        if (!response.ok || !Array.isArray(data) || data.length === 0) {
-            results.textContent =
-                data.error || "No titles found.";
+        if (!response.ok) {
+            resultsDiv.innerHTML = `<p>${escapeHTML(data.error || "No titles found.")}</p>`;
             return;
         }
 
-        results.innerHTML = "";
-
-        data.forEach(movie => {
-
-            const card = document.createElement("div");
-            card.className = "result-card";
-
-            const title = document.createElement("h3");
-            title.textContent = movie.title;
-
-            const details = document.createElement("p");
-            details.textContent =
-                `${movie.type} | ${movie.release_year} | ${movie.rating || "Not available"}`;
-
-            const genres = document.createElement("p");
-            genres.textContent =
-                "Genre: " + (movie.listed_in || "Not available");
-
-            const description = document.createElement("p");
-            description.textContent =
-                movie.description || "Description not available.";
-
-            card.append(title, details, genres, description);
-
-            results.appendChild(card);
-        });
+        resultsDiv.innerHTML = data.map(item => `
+            <div class="result-card">
+                <h3>${escapeHTML(item.title)}</h3>
+                <p><strong>Type:</strong> ${escapeHTML(item.type)}</p>
+                <p><strong>Year:</strong> ${escapeHTML(item.release_year)}</p>
+                <p><strong>Rating:</strong> ${escapeHTML(item.rating)}</p>
+                <p><strong>Genre:</strong> ${escapeHTML(item.listed_in)}</p>
+                <p>${escapeHTML(item.description)}</p>
+            </div>
+        `).join("");
 
     } catch (error) {
-        console.error("Genre error:", error);
-        results.textContent = "Something went wrong. Please try again.";
+        resultsDiv.innerHTML = "<p>Error loading genre recommendations.</p>";
+        console.error(error);
     }
 }
 
@@ -306,18 +249,11 @@ async function getGenreRecommendations() {
 async function applyFilters() {
 
     const type = document.getElementById("filterType").value;
-    const year = document.getElementById("filterYear").value.trim();
+    const year = document.getElementById("filterYear").value;
     const rating = document.getElementById("filterRating").value;
     const genre = document.getElementById("filterGenre").value.trim();
 
-    const results = document.getElementById("filterResults");
-
-    if (year && !/^\d{4}$/.test(year)) {
-        results.textContent = "Please enter a valid four-digit year.";
-        return;
-    }
-
-    results.textContent = "Applying filters...";
+    const resultsDiv = document.getElementById("filterResults");
 
     const params = new URLSearchParams();
 
@@ -326,60 +262,39 @@ async function applyFilters() {
     if (rating) params.append("rating", rating);
     if (genre) params.append("genre", genre);
 
-    try {
-        const response = await fetch(
-            "/api/filter?" + params.toString()
-        );
+    resultsDiv.innerHTML = "<p>Applying filters...</p>";
 
+    try {
+        const response = await fetch(`/api/filter?${params.toString()}`);
         const data = await response.json();
 
         if (!response.ok) {
-            results.textContent =
-                data.error || "Unable to apply filters.";
+            resultsDiv.innerHTML = `<p>${escapeHTML(data.error || "Unable to apply filters.")}</p>`;
             return;
         }
 
-        if (!Array.isArray(data) || data.length === 0) {
-            results.textContent = "No matching titles found.";
+        if (!data.length) {
+            resultsDiv.innerHTML = "<p>No matching titles found.</p>";
             return;
         }
 
-        results.innerHTML = "";
-
-        const count = document.createElement("h3");
-        count.textContent =
-            `Found ${data.length} titles (maximum 50 displayed)`;
-
-        results.appendChild(count);
-
-        data.forEach(movie => {
-
-            const card = document.createElement("div");
-            card.className = "result-card";
-
-            const title = document.createElement("h3");
-            title.textContent = movie.title;
-
-            const details = document.createElement("p");
-            details.textContent =
-                `${movie.type} | ${movie.release_year} | Rating: ${movie.rating || "Not available"}`;
-
-            const genres = document.createElement("p");
-            genres.textContent =
-                "Genre: " + (movie.listed_in || "Not available");
-
-            const description = document.createElement("p");
-            description.textContent =
-                movie.description || "Description not available.";
-
-            card.append(title, details, genres, description);
-
-            results.appendChild(card);
-        });
+        resultsDiv.innerHTML = `
+            <h3>Filtered Results: ${data.length}</h3>
+            ${data.map(item => `
+                <div class="result-card">
+                    <h3>${escapeHTML(item.title)}</h3>
+                    <p><strong>Type:</strong> ${escapeHTML(item.type)}</p>
+                    <p><strong>Year:</strong> ${escapeHTML(item.release_year)}</p>
+                    <p><strong>Rating:</strong> ${escapeHTML(item.rating)}</p>
+                    <p><strong>Genre:</strong> ${escapeHTML(item.listed_in)}</p>
+                    <p>${escapeHTML(item.description)}</p>
+                </div>
+            `).join("")}
+        `;
 
     } catch (error) {
-        console.error("Filter error:", error);
-        results.textContent = "Something went wrong. Please try again.";
+        resultsDiv.innerHTML = "<p>Error applying filters.</p>";
+        console.error(error);
     }
 }
 
@@ -390,14 +305,13 @@ async function applyFilters() {
 
 function clearFilters() {
 
-    document.getElementById("filterType").selectedIndex = 0;
+    document.getElementById("filterType").value = "";
     document.getElementById("filterYear").value = "";
-    document.getElementById("filterRating").selectedIndex = 0;
+    document.getElementById("filterRating").value = "";
     document.getElementById("filterGenre").value = "";
 
     document.getElementById("filterResults").innerHTML = "";
 
-    console.log("Filters cleared successfully!");
 }
 
 
@@ -407,69 +321,80 @@ function clearFilters() {
 
 function downloadCSV() {
 
-    const results = document.querySelectorAll(
+    const cards = document.querySelectorAll(
         "#filterResults .result-card"
     );
 
-    if (results.length === 0) {
-        alert("Please apply filters before downloading!");
+    if (!cards.length) {
+        alert("Please apply filters before downloading.");
         return;
     }
 
-    let csv = "Title,Type,Release Year,Rating,Genre,Description\n";
+    const rows = [
+        ["Title", "Type", "Release Year", "Rating", "Genre", "Description"]
+    ];
 
-    results.forEach(card => {
+    cards.forEach(card => {
 
-        const values = Array.from(
-            card.querySelectorAll("h3, p")
-        ).map(element => element.textContent.trim());
+        const paragraphs = card.querySelectorAll("p");
 
-        const title = values[0] || "";
-        const details = values[1] || "";
-        const genre = values[2] || "";
-        const description = values[3] || "";
+        const values = Array.from(paragraphs).map(p => {
+            return p.textContent.replace(/^[^:]+:\s*/, "").trim();
+        });
 
-        const parts = details.split("|").map(x => x.trim());
+        rows.push([
+            card.querySelector("h3")?.textContent || "",
+            ...values
+        ]);
 
-        const row = [
-            title,
-            parts[0] || "",
-            parts[1] || "",
-            (parts[2] || "").replace("Rating:", "").trim(),
-            genre.replace("Genre:", "").trim(),
-            description
-        ];
-
-        csv += row.map(value =>
-            `"${String(value).replace(/"/g, '""')}"`
-        ).join(",") + "\n";
     });
 
-    const blob = new Blob([csv], {
+    const csvContent = rows.map(row =>
+        row.map(value =>
+            `"${String(value).replace(/"/g, '""')}"`
+        ).join(",")
+    ).join("\n");
+
+    const blob = new Blob([csvContent], {
         type: "text/csv;charset=utf-8;"
     });
 
     const link = document.createElement("a");
 
-    const url = URL.createObjectURL(blob);
-
-    link.href = url;
+    link.href = URL.createObjectURL(blob);
     link.download = "Netflix_Filtered_Titles.csv";
 
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 
-    URL.revokeObjectURL(url);
+    URL.revokeObjectURL(link.href);
 }
 
 
 // ==========================================
-// 9. SEARCH USING ENTER KEY
+// 9. SAFE HTML TEXT
+// ==========================================
+
+function escapeHTML(value) {
+
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+
+}
+
+
+// ==========================================
+// 10. ENTER KEY SEARCH
 // ==========================================
 
 document.getElementById("searchInput").addEventListener(
-    "keydown",
+    "keypress",
     function(event) {
         if (event.key === "Enter") {
             searchNetflix();
@@ -477,9 +402,18 @@ document.getElementById("searchInput").addEventListener(
     }
 );
 
+document.getElementById("recommendInput").addEventListener(
+    "keypress",
+    function(event) {
+        if (event.key === "Enter") {
+            getRecommendations();
+        }
+    }
+);
+
 
 // ==========================================
-// 10. LOAD DASHBOARD FEATURES
+// 11. LOAD ALL DASHBOARD DATA
 // ==========================================
 
 loadNetflixData();
@@ -487,15 +421,15 @@ loadNetflixData();
 createChart(
     "/api/type-data",
     "typeChart",
-    "pie",
-    "Number of Titles"
+    "doughnut",
+    "Movies vs TV Shows"
 );
 
 createChart(
     "/api/genre-data",
     "genreChart",
     "bar",
-    "Titles by Genre",
+    "Top 10 Genres",
     true
 );
 
@@ -503,7 +437,7 @@ createChart(
     "/api/country-data",
     "countryChart",
     "bar",
-    "Titles by Country",
+    "Top 10 Countries",
     true
 );
 
@@ -514,11 +448,19 @@ createChart(
     "Titles by Release Year"
 );
 
-// NEW: MOVIE RATING ANALYSIS CHART
 createChart(
     "/api/rating-data",
     "ratingChart",
     "bar",
-    "Netflix Titles by Rating",
+    "Netflix Content by Rating",
     true
 );
+
+createChart(
+    "/api/director-data",
+    "directorChart",
+    "bar",
+    "Titles by Director",
+    true
+);
+
