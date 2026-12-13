@@ -237,13 +237,11 @@ def filter_titles():
 
     results = df.copy()
 
-    # Filter by Movie or TV Show
     if content_type:
         results = results[
             results["type"].str.lower() == content_type.lower()
         ]
 
-    # Filter by Release Year
     if year:
         try:
             results = results[
@@ -254,13 +252,11 @@ def filter_titles():
                 "error": "Invalid release year"
             }), 400
 
-    # Filter by Rating
     if rating:
         results = results[
             results["rating"].str.lower() == rating.lower()
         ]
 
-    # Filter by Genre
     if genre:
         results = results[
             results["listed_in"].str.contains(
@@ -286,7 +282,22 @@ def filter_titles():
 
 
 # ==========================================
-# 13. RUN FLASK APPLICATION
+# 13. MOVIE RATING ANALYSIS
+# ==========================================
+
+@app.route("/api/rating-data")
+def rating_data():
+
+    ratings = df["rating"].dropna().value_counts().head(10)
+
+    return jsonify({
+        "labels": ratings.index.tolist(),
+        "values": ratings.values.tolist()
+    })
+
+
+# ==========================================
+# 14. RUN FLASK APPLICATION
 # ==========================================
 
 if __name__ == "__main__":
